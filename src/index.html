@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Edition Mend | Duplex booklet proof</title><style>/* CSS */</style></head>
+<body>
+<div class="mast"><div><span>PRINT ROOM</span><span>PROOF / 01</span></div></div>
+<main>
+  <header><h1>Edition Mend</h1><p>Find out why a folded booklet will not read in order, before you run the job again.</p></header>
+  <div class="workbench">
+    <section aria-labelledby="input-title" class="work">
+      <h2 id="input-title">01. Enter your stack</h2>
+      <form id="audit-form" novalidate>
+        <label for="pages">Numbered pages</label><input id="pages" type="number" required min="1" max="64" value="6">
+        <label for="observed">Observed sheets</label><p id="entry-help">Enter one sheet per row: front left, front right, back left, back right. Use <code>-</code> for blank pages. Read both sides face-on, with the top edge upright.</p>
+        <textarea id="observed" aria-describedby="entry-help" spellcheck="false" rows="5"></textarea>
+        <div class="buttons"><button type="submit">Check the stack</button><button type="button" id="sample" class="subtle">Restore sample</button></div>
+      </form>
+    </section>
+    <section aria-labelledby="result-title" class="work" id="result">
+      <h2 id="result-title">02. Check your proof</h2>
+      <p id="badge" class="badge"></p>
+      <p id="message" aria-live="polite"></p>
+      <ul id="guide"></ul>
+      <div id="comparison"></div>
+      <details><summary>Show expected layout</summary><pre id="reference"></pre></details>
+      <button id="export" type="button" class="subtle">Download corrected rows</button>
+    </section>
+  </div>
+  <footer>Single folded signature · Includes padded blanks · No files are sent anywhere</footer>
+</main>
+<script>/* CORE */</script><script>/* APP */</script>
+</body></html>

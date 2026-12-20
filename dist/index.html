@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Edition Mend | Duplex booklet proof</title><style>:root{--ink:#24212a;--paper:#f3eef2;--rule:#c7bcc4;--card:#fffbfe;--spot:#642941;--bad:#922b3b;--ok:#1a5c43;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}.mast{background:#231d28;color:#fff7fc;padding:11px 20px;letter-spacing:.15em;font:700 .72rem/1.5 monospace}.mast div{max-width:1070px;margin:auto;display:flex;justify-content:space-between}
+main{max-width:1110px;margin:auto;padding:26px 20px 18px}header{padding:8px 0 20px;border-bottom:2px solid var(--ink);margin-bottom:19px}h1{font-family:Georgia,serif;font-size:clamp(2.85rem,7vw,5.3rem);letter-spacing:-.054em;line-height:.9;margin:8px 0 15px;padding:0 0 3px}header p,p{line-height:1.48;margin:0}header p{font-size:1.05rem}.workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:17px}.work{background:var(--card);border:1px solid var(--rule);padding:18px;min-width:0}h2{font:700 1.33rem Georgia,serif;margin:0 0 14px;padding:0 0 10px;border-bottom:1px solid var(--rule)}label{font-weight:700;display:block;margin-top:13px;margin-bottom:4px}input,textarea{border:1px solid #83717d;border-radius:0;background:white;color:var(--ink);font:1rem/1.5 monospace;padding:7px 9px;max-width:100%}input{width:5.5em}textarea{margin:8px 0 10px;width:100%;display:block;resize:vertical}#entry-help,#message{font-size:.94rem}.buttons{display:flex;flex-wrap:wrap;gap:8px}
+button{padding:9px 12px;min-height:42px;border:1px solid var(--spot);border-radius:2px;background:var(--spot);color:white;font:700 .9rem/1.2 Arial,sans-serif;text-align:left;cursor:pointer}.subtle{background:transparent;color:var(--spot)}button:disabled{opacity:.54;cursor:not-allowed}:focus-visible{outline:2px solid #004b87;outline-offset:3px}.badge{display:inline-block;background:#f6e2bd;color:#572f03;padding:4px 7px;letter-spacing:.05em;font-size:.75rem;text-transform:uppercase;font-weight:700;margin-bottom:8px}.work[data-state=pass] .badge{background:#d8ede2;color:var(--ok)}.work[data-state=invalid] .badge,.work[data-state=unresolved] .badge{background:#f7dfe5;color:var(--bad)}#guide{margin:8px 0 12px;padding-left:19px;font-size:.9rem;line-height:1.4}table{width:100%;border-collapse:collapse;font-size:.82rem;line-height:1.25}th,td{text-align:left;padding:7px 3px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}thead th{font-weight:700;vertical-align:bottom}.faces{display:flex;gap:3px}.faces span{flex:0 1 auto;min-width:22px;text-align:center;border:1px solid var(--rule);padding:2px;color:var(--ink);font-family:monospace}.faces .blank{background:#eee7ec;color:#5f5661}details{margin:12px 0;color:var(--spot)}summary{cursor:pointer;min-height:28px;padding:4px 0;font-size:.9rem;font-weight:700}pre{white-space:pre-wrap}.work[data-state=invalid] details{display:none}footer{font: .78rem/1.5 Arial,sans-serif;color:#5c4b56;margin:13px 0 0}
+@media(max-width:670px){main{padding:16px 12px}.mast{padding:10px 12px}.workbench{grid-template-columns:1fr;gap:12px}.work{padding:13px}header{padding-bottom:15px;margin-bottom:13px}header p{font-size:.98rem}table{font-size:.74rem}.faces span{min-width:18px}}
+</style></head>
+<body>
+<div class="mast"><div><span>PRINT ROOM</span><span>PROOF / 01</span></div></div>
+<main>
+  <header><h1>Edition Mend</h1><p>Find out why a folded booklet will not read in order, before you run the job again.</p></header>
+  <div class="workbench">
+    <section aria-labelledby="input-title" class="work">
+      <h2 id="input-title">01. Enter your stack</h2>
+      <form id="audit-form" novalidate>
+        <label for="pages">Numbered pages</label><input id="pages" type="number" required min="1" max="64" value="6">
+        <label for="observed">Observed sheets</label><p id="entry-help">Enter one sheet per row: front left, front right, back left, back right. Use <code>-</code> for blank pages. Read both sides face-on, with the top edge upright.</p>
+        <textarea id="observed" aria-describedby="entry-help" spellcheck="false" rows="5"></textarea>
+        <div class="buttons"><button type="submit">Check the stack</button><button type="button" id="sample" class="subtle">Restore sample</button></div>
+      </form>
+    </section>
+    <section aria-labelledby="result-title" class="work" id="result">
+      <h2 id="result-title">02. Check your proof</h2>
+      <p id="badge" class="badge"></p>
+      <p id="message" aria-live="polite"></p>
+      <ul id="guide"></ul>
+      <div id="comparison"></div>
+      <details><summary>Show expected layout</summary><pre id="reference"></pre></details>
+      <button id="export" type="button" class="subtle">Download corrected rows</button>
+    </section>
+  </div>
+  <footer>Single folded signature · Includes padded blanks · No files are sent anywhere</footer>
+</main>
+<script>function requireCount(n) {
+  if (!Number.isInteger(n) || n < 1 || n > 64) throw new Error('Enter a whole page count from 1 to 64.');
+}
+
+function layout(n) {
+  requireCount(n);
+  const padded = Math.ceil(n / 4) * 4;
+  const page = p => p <= n ? p : '-';
+  return Array.from({length:padded/4}, (_,i) =>
+    [padded-2*i, 1+2*i, 2+2*i, padded-1-2*i].map(page));
+}
+
+function parseSheets(raw,n) {
+  requireCount(n);
+  const lines = raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if (lines.length !== Math.ceil(n/4)) throw new Error('Enter exactly '+Math.ceil(n/4)+' sheet rows; put four slots on each row.');
+  const seen = new Set();
+  const observed=lines.map((line,i)=>{
+    const cells=line.split(',').map(s=>s.trim());
+    if(cells.length!==4) throw new Error('Sheet '+(i+1)+' needs exactly four comma-separated slots.');
+    return cells.map(s=>{
+      if(s==='-') return s;
+      if(!/^[1-9][0-9]*$/.test(s)||Number(s)>n) throw new Error('Sheet '+(i+1)+' has an invalid page: '+(s||'(empty)')+'. Use a number from 1 to '+n+' or -.');
+      const p=Number(s);
+      if(seen.has(p)) throw new Error('Page '+p+' is repeated. Check the transcription before auditing.');
+      seen.add(p);
+      return p;
+    });
+  });
+  if(seen.size!==n) throw new Error('Missing numbered pages: '+Array.from({length:n},(_,i)=>i+1).filter(x=>!seen.has(x)).join(', ')+'.');
+  return observed;
+}
+
+const transforms = [
+  {key:'as-entered',label:'No face change',idx:[0,1,2,3]},
+  {key:'back-mirror',label:'Swap the two back positions',idx:[0,1,3,2]},
+  {key:'front-mirror',label:'Swap the two front positions',idx:[1,0,2,3]},
+  {key:'both-mirror',label:'Swap left/right on both faces',idx:[1,0,3,2]},
+  {key:'reversed-faces',label:'Exchange front and back faces',idx:[2,3,0,1]},
+  {key:'reversed-faces-back-mirror',label:'Exchange faces, then swap the back positions',idx:[2,3,1,0]},
+  {key:'reversed-faces-front-mirror',label:'Exchange faces, then swap the front positions',idx:[3,2,0,1]},
+  {key:'reversed-faces-both-mirror',label:'Exchange faces, then swap left/right on both faces',idx:[3,2,1,0]}
+];
+function audit(n,raw) {
+  const expected=layout(n);
+  const observed=parseSheets(raw,n);
+  const contentsKey=a=>a.map(String).sort().join(',');
+  const exactKey=a=>a.join(',');
+  const bundles=new Map(expected.map((row,i)=>[contentsKey(row),i]));
+  const expectedIndices=observed.map(row=>bundles.get(contentsKey(row))??null);
+  const candidates=transforms.flatMap(t=>{
+    if(expectedIndices.includes(null))return [];
+    if(observed.every((row,i)=>exactKey(t.idx.map(j=>row[j]))===exactKey(expected[expectedIndices[i]]))){
+      return [{key:t.key,label:t.label,outerToInner:expected.map((_,i)=>expectedIndices.indexOf(i)+1)}];
+    }
+    return [];
+  });
+  const identity=candidates.find(x=>x.key==='as-entered'&&x.outerToInner.every((v,i)=>v===i+1));
+  return { pageCount:n, observed, expected, expectedIndices, candidates, status:identity?'pass':candidates.length?'recoverable':'unresolved' };
+}
+function correctedText(result) {
+  if(result.status==='unresolved') throw new Error('No exact common correction was found.');
+  return result.expected.map(sheet=>sheet.join(',')).join('\n')+'\n';
+}
+if (typeof module !== 'undefined' && module.exports) module.exports={layout,parseSheets,audit,correctedText};
+</script><script>const $=id=>document.getElementById(id);
+const form=$('audit-form'), input=$('observed'), count=$('pages'), state=$('result'), message=$('message'), guide=$('guide'), exportBtn=$('export');
+let current=null;
+const SAMPLE='6, 3, 5, 4\n-, 1, -, 2';
+function node(tag,value,cn){
+  const el=document.createElement(tag);
+  if(value!==undefined)el.textContent=value;
+  if(cn)el.className=cn;
+  return el;
+}
+function showError(err){
+  state.dataset.state='invalid';
+  $('badge').textContent='Input error';
+  message.textContent=err.message;
+  guide.replaceChildren();$('comparison').replaceChildren();
+  exportBtn.disabled=true; current=null;
+}
+function table(result){
+  const el=node('table'), header=node('thead'), head=node('tr');
+  ['Sheet row','Front L / R','Back L / R','Belongs at'].forEach(x=>head.append(node('th',x)));
+  header.append(head);el.append(header);
+  const body=node('tbody');
+  function face(values) {
+    const td=node('td'), box=node('div',undefined,'faces');
+    values.forEach(p=>box.append(node('span',String(p),p==='-'?'blank':'page')));
+    td.append(box);return td;
+  }
+  result.observed.forEach((row,i)=>{
+    const tr=node('tr'), th=node('th',String(i+1));
+    th.scope='row';tr.append(th,face(row.slice(0,2)),face(row.slice(2)),node('td',result.expectedIndices[i]===null?'Not matched':(result.expectedIndices[i]+1)+' of '+result.expected.length));
+    body.append(tr);
+  });
+  el.append(body);return el;
+}
+function draw(r){
+  current=r;state.dataset.state=r.status; guide.replaceChildren();
+  exportBtn.disabled=r.status==='unresolved';
+  const text={
+    pass:['Pass','The recorded sheet order and both faces match the reference.'],
+    recoverable:['Recoverable','The entries match after an exact sheet reorder or face correction.'],
+    unresolved:['No exact match','No single face correction and sheet reorder explains these entries. Check mispaired pages or mixed settings.']
+  };
+  $('badge').textContent=text[r.status][0]; message.textContent=text[r.status][1];
+  if(r.status!=='unresolved')r.candidates.forEach(c=>guide.append(node('li',c.label+' · Original rows, outer to inner: '+c.outerToInner.join(' → '))));
+  $('comparison').replaceChildren(table(r));
+  $('reference').textContent=r.expected.map(a=>a.join(', ')).join('\n');
+}
+function run(e){
+  if(e)e.preventDefault();
+  $('reference').textContent='Run a valid check to generate the reference.';
+  try{draw(audit(Number(count.value),input.value));}catch(err){showError(err);}
+}
+function load(){
+  count.value='6';input.value=SAMPLE;run();
+}
+form.addEventListener('submit',run);
+[count,input].forEach(el=>el.addEventListener('input',()=>{
+  if(!current)return;
+  current=null;exportBtn.disabled=true;state.dataset.state='invalid';
+  $('badge').textContent='Not checked';message.textContent='Run the check again to see results for your edits.';
+  guide.replaceChildren();$('comparison').replaceChildren();$('reference').textContent='';
+}));
+$('sample').addEventListener('click',load);
+exportBtn.addEventListener('click',()=>{
+  if(!current||current.status==='unresolved')return;
+  const a=node('a');
+  a.href=URL.createObjectURL(new Blob([correctedText(current)],{type:'text/plain;charset=utf-8'}));
+  a.download='edition-mend-corrected.txt';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+load();
+</script>
+</body></html>
